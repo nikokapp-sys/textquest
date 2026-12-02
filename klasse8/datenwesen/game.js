@@ -113,10 +113,16 @@
     if(player.face==='left')rectangle(px+6,py+20,3,5,'#f5cbaa');
     if(player.face==='right')rectangle(px+23,py+20,3,5,'#f5cbaa');
   }
+  function camera(w,h){
+    return {
+      x:Math.max(0,Math.min(WIDTH*TILE-w,player.x*TILE+TILE/2-w/2)),
+      y:Math.max(0,Math.min(HEIGHT*TILE-h,player.y*TILE+TILE/2-h/2))
+    };
+  }
   function drawWorld(){
     const c=$('map');if(!c.width)return;
     const dpr=Math.min(window.devicePixelRatio||1,2),w=c.width/dpr,h=c.height/dpr;
-    const cameraX=player.x*TILE+TILE/2-w/2,cameraY=player.y*TILE+TILE/2-h/2;
+    const {x:cameraX,y:cameraY}=camera(w,h);
     rectangle(0,0,w,h,'#90bd9a');
     const x0=Math.max(0,Math.floor(cameraX/TILE)-1),x1=Math.min(WIDTH-1,Math.ceil((cameraX+w)/TILE));
     const y0=Math.max(0,Math.floor(cameraY/TILE)-1),y1=Math.min(HEIGHT-1,Math.ceil((cameraY+h)/TILE));
@@ -319,8 +325,9 @@
       if(mode!=='world'||!start)return;
       const dx=e.clientX-start.x,dy=e.clientY-start.y;
       if(Math.abs(dx)+Math.abs(dy)>36){move(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));start=null;return;}
-      const rect=$('map').getBoundingClientRect(),wx=(e.clientX-rect.left-rect.width/2)/TILE+player.x+.5,wy=(e.clientY-rect.top-rect.height/2)/TILE+player.y+.5;
-      const t=trainers.find(t=>t.x===Math.floor(wx)&&t.y===Math.floor(wy));
+      const rect=$('map').getBoundingClientRect(),cam=camera(rect.width,rect.height);
+      const wx=Math.floor((e.clientX-rect.left+cam.x)/TILE),wy=Math.floor((e.clientY-rect.top+cam.y)/TILE);
+      const t=trainers.find(t=>t.x===wx&&t.y===wy);
       if(t&&Math.abs(t.x-player.x)+Math.abs(t.y-player.y)<=1)openDialogue(t);
       start=null;
     });
