@@ -263,6 +263,7 @@
     $('battle-title').textContent=t.name+' gegen dich';
     $('battle-stage').textContent=t.region.name+' · Stufe '+t.tier;
     $('battle-scene').className='battle-scene '+t.region.id;
+    $('battle-scene').querySelectorAll('.battle-fx,.battle-burst').forEach(el=>el.remove());
     monster($('enemy-sprite'),foe(t),t.id);
     monster($('ally-sprite'),starter,starters.indexOf(starter));
     battleHud();show('battle');setMusic('battle');
@@ -287,43 +288,71 @@
     });
   }
   function flash(id,style){const node=$(id);node.classList.add(style);setTimeout(()=>node.classList.remove(style),750);}
+  function battleEffect(kind,label){
+    const scene=$('battle-scene'),node=document.createElement('span');
+    node.className='battle-fx'+(kind==='hit'?'':(' '+kind));
+    node.setAttribute('aria-hidden','true');scene.append(node);
+    setTimeout(()=>node.remove(),700);
+    if(label){
+      setTimeout(()=>{
+        if(mode!=='battle')return;
+        const burst=document.createElement('span');
+        burst.className='battle-burst'+(kind==='counter'?' ally-burst':kind==='miss'?' miss-label':'');
+        burst.textContent=label;burst.setAttribute('aria-hidden','true');
+        scene.append(burst);setTimeout(()=>burst.remove(),720);
+        if(kind==='hit'){flash('enemy-combatant','effective');flash('battle-scene','impact');}
+        if(kind==='counter'){flash('ally-combatant','hit');flash('battle-scene','impact');}
+      },kind==='miss'?350:420);
+    }
+  }
   function attack(index,button){
     if(!battle||battle.locked)return;
     const b=battle,q=b.trainer.questions[b.question];
     b.locked=true;
     if(index!==q.correct){
       button.disabled=true;button.classList.add('wrong');
-      $('battle-log').textContent=starter.name+' greift an – daneben!';
+      $('battle-log').textContent=starter.name+' setzt an …';
       $('battle-feedback').textContent='Tipp: '+q.explain+' Versuche eine andere Attacke.';
-      effect(175,'triangle');flash('ally-combatant','hit');
+      flash('ally-combatant','charge');battleEffect('miss','DANEBEN');effect(175,'triangle');
       setTimeout(()=>{
         if(battle!==b)return;
-        retaliate();
-        if(b.allyHp<=0)endBattle(false);
-        else b.locked=false;
-      },520);
+        $('battle-log').textContent='Attacke verfehlt! '+b.trainer.creature+' kontert.';
+        retaliate(()=>{
+          if(battle!==b)return;
+          if(b.allyHp<=0)endBattle(false);
+          else b.locked=false;
+        });
+      },560);
       return;
     }
     $('moves').querySelectorAll('button').forEach(el=>el.disabled=true);
     button.classList.add('correct');
-    b.enemyHp=Math.max(0,b.enemyHp-starter.power);
-    score+=100;save();battleHud();
-    $('battle-log').textContent=starter.name+' trifft '+b.trainer.creature+' – sehr effektiv!';
+    $('battle-log').textContent=starter.name+' startet die Attacke …';
     $('battle-feedback').textContent='Richtig! '+q.explain;
-    effect(660,'square');flash('enemy-combatant','effective');
+    flash('ally-combatant','charge');battleEffect('hit','−'+starter.power);effect(660,'square');
     setTimeout(()=>{
       if(battle!==b)return;
-      if(b.enemyHp<=0){endBattle(true);return;}
-      retaliate();
-      if(b.allyHp<=0){endBattle(false);return;}
-      b.question++;b.locked=false;renderQuestion();
-    },1100);
+      b.enemyHp=Math.max(0,b.enemyHp-starter.power);
+      score+=100;save();battleHud();
+      $('battle-log').textContent=starter.name+' trifft '+b.trainer.creature+' – sehr effektiv!';
+      if(b.enemyHp<=0){setTimeout(()=>{if(battle===b)endBattle(true);},560);return;}
+      setTimeout(()=>{if(battle!==b)return;retaliate(()=>{
+        if(battle!==b)return;
+        if(b.allyHp<=0){endBattle(false);return;}
+        b.question++;b.locked=false;renderQuestion();
+      });},300);
+    },490);
   }
-  function retaliate(){
+  function retaliate(done){
     const b=battle;
-    b.allyHp=Math.max(0,b.allyHp-[0,8,12,15][b.trainer.tier]);
-    battleHud();flash('ally-combatant','hit');effect(240,'sawtooth');
-    if(b.allyHp>0)$('battle-log').textContent=b.trainer.creature+' antwortet! '+starter.name+' hat noch '+b.allyHp+' KP.';
+    battleEffect('counter','−'+[0,8,12,15][b.trainer.tier]);effect(240,'sawtooth');
+    setTimeout(()=>{
+      if(battle!==b)return;
+      b.allyHp=Math.max(0,b.allyHp-[0,8,12,15][b.trainer.tier]);
+      battleHud();
+      if(b.allyHp>0)$('battle-log').textContent=b.trainer.creature+' antwortet! '+starter.name+' hat noch '+b.allyHp+' KP.';
+      done();
+    },480);
   }
   function endBattle(won){
     const t=battle.trainer;const first=won&&!defeated.has(t.id);battle=null;
