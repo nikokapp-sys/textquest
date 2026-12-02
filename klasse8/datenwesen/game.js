@@ -116,13 +116,13 @@
   function drawWorld(){
     const c=$('map');if(!c.width)return;
     const dpr=Math.min(window.devicePixelRatio||1,2),w=c.width/dpr,h=c.height/dpr;
-    const cameraX=player.x*T+T/2-w/2,cameraY=player.y*T+T/2-h/2;
+    const cameraX=player.x*TILE+TILE/2-w/2,cameraY=player.y*TILE+TILE/2-h/2;
     rectangle(0,0,w,h,'#90bd9a');
-    const x0=Math.max(0,Math.floor(cameraX/T)-1),x1=Math.min(WIDTH-1,Math.ceil((cameraX+w)/T));
-    const y0=Math.max(0,Math.floor(cameraY/T)-1),y1=Math.min(HEIGHT-1,Math.ceil((cameraY+h)/T));
-    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)tile(x,y,x*T-cameraX,y*T-cameraY);
-    trainers.forEach(t=>{if(t.x>=x0&&t.x<=x1&&t.y>=y0&&t.y<=y1)person(t.x*T-cameraX,t.y*T-cameraY,t);});
-    avatar(player.x*T-cameraX,player.y*T-cameraY);
+    const x0=Math.max(0,Math.floor(cameraX/TILE)-1),x1=Math.min(WIDTH-1,Math.ceil((cameraX+w)/TILE));
+    const y0=Math.max(0,Math.floor(cameraY/TILE)-1),y1=Math.min(HEIGHT-1,Math.ceil((cameraY+h)/TILE));
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)tile(x,y,x*TILE-cameraX,y*TILE-cameraY);
+    trainers.forEach(t=>{if(t.x>=x0&&t.x<=x1&&t.y>=y0&&t.y<=y1)person(t.x*TILE-cameraX,t.y*TILE-cameraY,t);});
+    avatar(player.x*TILE-cameraX,player.y*TILE-cameraY);
   }
   function move(direction){
     if(mode!=='world')return;
@@ -319,7 +319,7 @@
       if(mode!=='world'||!start)return;
       const dx=e.clientX-start.x,dy=e.clientY-start.y;
       if(Math.abs(dx)+Math.abs(dy)>36){move(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));start=null;return;}
-      const rect=$('map').getBoundingClientRect(),wx=(e.clientX-rect.left-rect.width/2)/T+player.x+.5,wy=(e.clientY-rect.top-rect.height/2)/T+player.y+.5;
+      const rect=$('map').getBoundingClientRect(),wx=(e.clientX-rect.left-rect.width/2)/TILE+player.x+.5,wy=(e.clientY-rect.top-rect.height/2)/TILE+player.y+.5;
       const t=trainers.find(t=>t.x===Math.floor(wx)&&t.y===Math.floor(wy));
       if(t&&Math.abs(t.x-player.x)+Math.abs(t.y-player.y)<=1)openDialogue(t);
       start=null;
