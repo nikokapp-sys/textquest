@@ -16,10 +16,83 @@
     ['desert',6,23,'Sam','Düno',1],['desert',17,23,'Lara','Kiesli',2],['desert',8,31,'Dina','Flitzi',2],['desert',20,32,'Mika','Sandi',3],
     ['jungle',28,23,'Pia','Tropfi',1],['jungle',39,22,'Can','Ranki',2],['jungle',31,31,'Noa','Pixelu',2],['jungle',44,30,'Jo','Mimmo',3]
   ];
+  // Hinweise geben einen Lösungsweg, aber keine der vier Antworten vor.
+  const hints = {
+    grass:[
+      'Überlege, was beim Sortieren der Namen festgelegt wird.',
+      'Stelle dir vor, du schiebst in einer Reihe einen Platz dazwischen.',
+      'Denke an den Punkt, von dem alle Verzweigungen ausgehen.',
+      'Suche den Endpunkt ohne weitere Abzweigung.',
+      'Verfolge die Verbindung von der Wurzel zu einem Kind.',
+      'Was ändert sich, wenn dieselben Einträge anders sortiert werden?',
+      'Kannst du auf mehreren Strecken wieder zum Ausgangspunkt gelangen?',
+      'Unterscheide die Stationen von den Linien dazwischen.',
+      'Die Zahl beschreibt eine Eigenschaft der Verbindung.',
+      'Stelle dir die Generationen als Verzweigungen vor.',
+      'Verfolge A über B und C wieder zurück.',
+      'Gibt es hier eine feste Reihenfolge oder mehrere Verbindungen?'
+    ],
+    water:[
+      'Überlege, welche Ziffer aus den übrigen berechnet wird.',
+      'Gehe die Stellen abwechselnd von links nach rechts durch.',
+      'Suche die nächste volle Zehnerzahl und bilde die Differenz.',
+      'Die Prüfziffer ergänzt die Summe zu einem Vielfachen von zehn.',
+      'Zähle die Stellen von links und prüfe das Wechselmuster.',
+      'Beginne rechts mit dem ersten Faktor des Schemas.',
+      'Prüfe, ob die Summe schon eine volle Zehnerzahl ist.',
+      'Vergleiche die eingegebene und die neu berechnete Ziffer.',
+      'Denke daran: Erkennen ist etwas anderes als Reparieren.',
+      'Beim Vertauschen ändern sich die Faktoren der beiden Stellen.',
+      'Eine einzige Ziffer kann viele verschiedene Nummern prüfen.',
+      'Was lässt sich noch lesen, wenn die Striche beschädigt sind?'
+    ],
+    desert:[
+      'Wie lang ist der Weg vom Start zu sich selbst?',
+      'Rechne den bisherigen Weg und die nächste Kante zusammen.',
+      'Behalte von zwei Wegen zum selben Knoten den kürzeren.',
+      'Vergleiche den neuen Kandidaten mit dem bisherigen Wert.',
+      'Wähle unter den noch offenen Werten den kleinsten.',
+      'Addiere die beiden Teilstrecken und vergleiche mit dem direkten Weg.',
+      'Berechne für beide Routen die Gesamtdauer.',
+      'Denke an die Zahl aller möglichen Kombinationen.',
+      'Prüfe, was die kleinste vorläufige Entfernung bedeutet.',
+      'Ein zuerst gefundener Weg muss noch nicht der kürzeste sein.',
+      'Addiere beide Routen getrennt.',
+      'Vergleiche die Summe der beiden Teilstrecken mit der direkten Dauer.'
+    ],
+    jungle:[
+      'Frage dich, welche kleinen Details beim Verkleinern entfallen können.',
+      'Was geschieht mit Daten, die überhaupt nicht mehr gespeichert sind?',
+      'Denke an ein verbreitetes Dateiformat für Fotos.',
+      'Denke an ein verbreitetes Dateiformat für Musik.',
+      'Unterscheide Pixelmaße und gespeicherte Bilddetails.',
+      'Wie nennt man sichtbare Störungen nach dem Komprimieren?',
+      'Weniger Daten pro Sekunde können den Klang beeinflussen.',
+      'Überlege, was pro Sekunde gemessen wird.',
+      'Hier geht es um die Genauigkeit eines einzelnen Messwerts.',
+      'Vergleiche die Anzahl der Messungen bei gleicher Dauer.',
+      'Kann ein verlorenes Textzeichen noch exakt rekonstruiert werden?',
+      'Überlege, wie die Datenmenge die Ladezeit beeinflusst.'
+    ],
+    city:[
+      'Ergänze die gewichtete Summe zur nächsten vollen Zehnerzahl.',
+      'Prüfe zuerst, ob die Summe schon durch zehn teilbar ist.',
+      'Achte darauf, wie sich die gewichtete Summe beim Tausch ändert.',
+      'Straßen und Orte bilden Verbindungen und Kreuzungen.',
+      'Prüfe, ob es einen Ursprung und geschlossene Wege gibt.',
+      'Die Daten bleiben gleich; was ändert die Sortierung?',
+      'Rechne den Umweg und die direkte Verbindung aus.',
+      'Addiere den bisherigen Abstand und die neue Kante.',
+      'Suche den kleinsten Wert unter den offenen Knoten.',
+      'Vergleiche starke Verkleinerung mit möglichen Bilddetails.',
+      'Mehr Abstufungen benötigen Platz für jeden Messwert.',
+      'Suche einen sinnvollen Ausgleich zwischen Größe und Qualität.'
+    ]
+  };
   const trainers = rawTrainers.map((a,i) => {
     const region = data.regions.find(r=>r.id===a[0]);
     const regionalIndex = rawTrainers.slice(0,i).filter(t=>t[0]===a[0]).length;
-    return {id:i,region,x:a[1],y:a[2],name:a[3],creature:a[4],tier:a[5],
+    return {id:i,region,x:a[1],y:a[2],name:a[3],creature:a[4],tier:a[5],quizOffset:regionalIndex*3,
       questions:region.questions.slice(regionalIndex*3,regionalIndex*3+3)};
   });
   let player = {x:8,y:9,face:'up'}, starter = null, defeated = new Set(), score = 0;
@@ -168,6 +241,30 @@
       y:Math.max(0,Math.min(HEIGHT*TILE-h,player.y*TILE+TILE/2-h/2))
     };
   }
+  function atmosphere(cameraX,cameraY,w,h){
+    const glows=[
+      [5,4,'rgba(255,239,166,0.12)'],[23,5,'rgba(170,245,247,0.16)'],
+      [11,25,'rgba(255,214,144,0.12)'],[34,26,'rgba(178,255,177,0.13)'],
+      [40,5,'rgba(231,181,255,0.13)']
+    ];
+    glows.forEach(([gx,gy,color])=>{
+      const x=gx*TILE-cameraX,y=gy*TILE-cameraY;
+      if(x< -220||x>w+220||y< -220||y>h+220)return;
+      const light=ctx.createRadialGradient(x,y,4,x,y,205);
+      light.addColorStop(0,color);light.addColorStop(1,'rgba(255,255,255,0)');
+      ctx.fillStyle=light;ctx.fillRect(x-205,y-205,410,410);
+    });
+    const colors={grass:'#fff6c2',water:'#e4ffff',desert:'#f9e4b7',jungle:'#dcffb1',city:'#ffe6b4'};
+    for(let i=0;i<42;i++){
+      const gx=hash(i,12)%WIDTH,gy=hash(i,73)%HEIGHT;
+      const px=gx*TILE+((hash(i,19)%20)+6)-cameraX;
+      const py=gy*TILE+((hash(i,43)%18)+4)-cameraY;
+      if(px<0||py<0||px>w||py>h)continue;
+      const pulse=(worldFrame+i)%9;
+      if(pulse<3){ctx.globalAlpha=.35+(3-pulse)*.12;rectangle(px,py-(worldFrame%3),2,2,colors[regionAt(gx,gy).id]);}
+    }
+    ctx.globalAlpha=1;
+  }
   function drawWorld(){
     const c=$('map');if(!c.width)return;
     const dpr=Math.min(window.devicePixelRatio||1,2),w=c.width/dpr,h=c.height/dpr;
@@ -176,6 +273,7 @@
     const x0=Math.max(0,Math.floor(cameraX/TILE)-1),x1=Math.min(WIDTH-1,Math.ceil((cameraX+w)/TILE));
     const y0=Math.max(0,Math.floor(cameraY/TILE)-1),y1=Math.min(HEIGHT-1,Math.ceil((cameraY+h)/TILE));
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)tile(x,y,x*TILE-cameraX,y*TILE-cameraY);
+    atmosphere(cameraX,cameraY,w,h);
     trainers.forEach(t=>{if(t.x>=x0&&t.x<=x1&&t.y>=y0&&t.y<=y1)person(t.x*TILE-cameraX,t.y*TILE-cameraY,t);});
     avatar(player.x*TILE-cameraX,player.y*TILE-cameraY);
   }
@@ -263,7 +361,7 @@
     $('battle-title').textContent=t.name+' gegen dich';
     $('battle-stage').textContent=t.region.name+' · Stufe '+t.tier;
     $('battle-scene').className='battle-scene '+t.region.id;
-    $('battle-scene').querySelectorAll('.battle-fx,.battle-burst').forEach(el=>el.remove());
+    $('battle-scene').querySelectorAll('.battle-fx,.battle-burst,.effective-callout').forEach(el=>el.remove());
     monster($('enemy-sprite'),foe(t),t.id);
     monster($('ally-sprite'),starter,starters.indexOf(starter));
     battleHud();show('battle');setMusic('battle');
@@ -300,7 +398,12 @@
         burst.className='battle-burst'+(kind==='counter'?' ally-burst':kind==='miss'?' miss-label':'');
         burst.textContent=label;burst.setAttribute('aria-hidden','true');
         scene.append(burst);setTimeout(()=>burst.remove(),720);
-        if(kind==='hit'){flash('enemy-combatant','effective');flash('battle-scene','impact');}
+        if(kind==='hit'){
+          flash('enemy-combatant','effective');flash('battle-scene','impact');
+          const callout=document.createElement('span');callout.className='effective-callout';
+          callout.textContent='Das ist sehr effektiv!';scene.append(callout);
+          setTimeout(()=>callout.remove(),950);
+        }
         if(kind==='counter'){flash('ally-combatant','hit');flash('battle-scene','impact');}
       },kind==='miss'?350:420);
     }
@@ -312,7 +415,7 @@
     if(index!==q.correct){
       button.disabled=true;button.classList.add('wrong');
       $('battle-log').textContent=starter.name+' setzt an …';
-      $('battle-feedback').textContent='Tipp: '+q.explain+' Versuche eine andere Attacke.';
+      $('battle-feedback').textContent='Hinweis: '+hints[b.trainer.region.id][b.trainer.quizOffset+b.question]+' Versuche es erneut.';
       flash('ally-combatant','charge');battleEffect('miss','DANEBEN');effect(175,'triangle');
       setTimeout(()=>{
         if(battle!==b)return;
@@ -334,7 +437,7 @@
       if(battle!==b)return;
       b.enemyHp=Math.max(0,b.enemyHp-starter.power);
       score+=100;save();battleHud();
-      $('battle-log').textContent=starter.name+' trifft '+b.trainer.creature+' – sehr effektiv!';
+      $('battle-log').textContent=starter.name+' trifft '+b.trainer.creature+'! Das ist sehr effektiv!';
       if(b.enemyHp<=0){setTimeout(()=>{if(battle===b)endBattle(true);},560);return;}
       setTimeout(()=>{if(battle!==b)return;retaliate(()=>{
         if(battle!==b)return;
