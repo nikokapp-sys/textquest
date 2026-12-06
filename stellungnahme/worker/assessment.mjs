@@ -46,13 +46,15 @@ export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin');
     const path = new URL(request.url).pathname;
-    if (path === '/health' && request.method === 'GET') return reply({ ok: !!env.OPENAI_API_KEY && !!env.ASSESSMENT_ACCESS_CODE }, 200, origin);
+    if (path === '/health' && request.method === 'GET') return reply({ ok: !!env.OPENAI_API_KEY && !!env.ASSESSMENT_ACCESS_CODE && !!env.ASSESS_RATE_LIMITER }, 200, origin);
     if (path !== '/assess') return reply({ error: 'Nicht gefunden.' }, 404, origin);
     if (origin !== ORIGIN) return reply({ error: 'Herkunft nicht erlaubt.' }, 403, origin);
     if (request.method === 'OPTIONS') return reply({}, 204, origin);
     if (request.method !== 'POST') return reply({ error: 'Methode nicht erlaubt.' }, 405, origin);
-    if (!env.OPENAI_API_KEY || !env.ASSESSMENT_ACCESS_CODE) return reply({ error: 'Der Bewertungsdienst ist noch nicht eingerichtet.' }, 503, origin);
+    if (!env.OPENAI_API_KEY || !env.ASSESSMENT_ACCESS_CODE || !env.ASSESS_RATE_LIMITER) return reply({ error: 'Der Bewertungsdienst ist noch nicht eingerichtet.' }, 503, origin);
     if (request.headers.get('X-Class-Code') !== env.ASSESSMENT_ACCESS_CODE) return reply({ error: 'Der Klassen-Code stimmt nicht.' }, 401, origin);
+    const limited = await env.ASSESS_RATE_LIMITER.limit({ key: request.headers.get('CF-Connecting-IP') || 'unknown' });
+    if (!limited.success) return reply({ error: 'Zu viele Anfragen. Bitte in einer Minute erneut versuchen.' }, 429, origin);
     if (Number(request.headers.get('Content-Length') || 0) > 90000) return reply({ error: 'Der Text ist zu lang.' }, 413, origin);
     let input;
     try { const raw = await request.text(); if (raw.length > 90000) return reply({ error: 'Der Text ist zu lang.' }, 413, origin); input = JSON.parse(raw); if (!input || typeof input !== 'object') throw Error('Input'); } catch { return reply({ error: 'Ungültige Eingabe.' }, 400, origin); }
