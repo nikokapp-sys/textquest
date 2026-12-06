@@ -5,7 +5,7 @@ import worker from './assessment.mjs';
 const origin = 'https://nikokapp-sys.github.io';
 const essay = 'Liebe Redaktion, soziale Medien sind ein wichtiges Thema. Ich bin für eine bewusste Nutzung.\n\nErstens halten sie Freundschaften lebendig, denn Nachrichten überwinden Entfernungen. Zum Beispiel schreibe ich meiner Freundin aus einer anderen Stadt. Zwar lenken soziale Medien ab, doch feste Zeiten helfen beim Lernen. Außerdem können Nachrichten stressen.\n\nDeshalb sollten wir Benachrichtigungen beim Lernen ausschalten.';
 const id = 'text-1234abcd';
-const env = { OPENAI_API_KEY: 'test-key', ASSESSMENT_ACCESS_CODE: 'test-code', OPENAI_MODEL: 'gpt-4.1-mini' };
+const env = { OPENAI_API_KEY: 'test-key', ASSESSMENT_ACCESS_CODE: 'test-code', OPENAI_MODEL: 'gpt-4.1-mini', ASSESS_RATE_LIMITER: { limit: async () => ({ success: true }) } };
 const scores = { intro: { points: 3, reason: 'Position vorhanden.' }, body: { points: 9, reason: 'Ein ausgearbeitetes Argument; für das zweite fehlt ein Beleg.' }, end: { points: 2, reason: 'Vorschlag vorhanden.' }, language: { points: 5, reason: 'Verständlich.' }, spelling: { points: 1, reason: 'Zeichensetzung prüfen.' }, form: { points: 2, reason: 'Am Original prüfen.' } };
 const assessment = { essayId: id, scores, marks: [
   { role: 'Behauptung', quote: 'Erstens halten sie Freundschaften lebendig', why: 'Aussage.' },
@@ -60,4 +60,5 @@ test('ungültige KI-Punkte und falscher Klassen-Code werden abgewiesen', async (
   assert.equal((await worker.fetch(wrong, env)).status, 401);
   const preflight = await worker.fetch(new Request('https://worker.example/assess', { method: 'OPTIONS', headers: { Origin: origin } }), env);
   assert.equal(preflight.status, 204);
+  assert.equal((await worker.fetch(request(), { ...env, ASSESS_RATE_LIMITER: { limit: async () => ({ success: false }) } })).status, 429);
 });
